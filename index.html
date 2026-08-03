@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Robot Geometri</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: #1a1a2e; color: #fff; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px; }
+    h1 { margin-bottom: 10px; color: #00fff5; text-align: center; text-shadow: 0 0 10px rgba(0,255,245,0.5); }
+    
+    .nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+    .tab-btn { padding: 10px 20px; border: none; background-color: #16213e; color: #fff; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.3s; border: 2px solid #0f3460; }
+    .tab-btn.active { background-color: #0f3460; border-color: #00fff5; color: #00fff5; box-shadow: 0 0 10px rgba(0,255,245,0.3); }
+
+    .game-container { background: #0f3460; border-radius: 12px; padding: 20px; width: 100%; max-width: 900px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); display: flex; flex-direction: column; align-items: center; }
+    .tab-content { width: 100%; display: none; flex-direction: column; align-items: center; }
+    .tab-content.active { display: flex; }
+
+    /* MODE TEBAK */
+    .tebak-layout { display: flex; flex-wrap: wrap; gap: 20px; width: 100%; justify-content: center; align-items: center; }
+    #robot-canvas { background-color: #1a1a2e; border: 2px dashed #00fff5; border-radius: 8px; }
+    .question-panel { flex: 1; min-width: 280px; background: #16213e; padding: 20px; border-radius: 8px; }
+    .question-panel h3 { margin-bottom: 15px; color: #e94560; }
+    .shape-count-input { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 16px; }
+    .shape-count-input input { width: 60px; padding: 6px; border-radius: 4px; border: 1px solid #00fff5; background: #1a1a2e; color: #fff; text-align: center; font-size: 16px; }
+    .btn { padding: 10px 20px; background-color: #e94560; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px; transition: 0.2s; }
+    .btn:hover { background-color: #ff6b81; }
+    .feedback { margin-top: 15px; text-align: center; font-weight: bold; min-height: 24px; }
+
+    /* MODE SUSUN */
+    .builder-layout { display: flex; flex-wrap: wrap; gap: 20px; width: 100%; justify-content: center; }
+    .palette { display: flex; flex-direction: column; gap: 10px; background: #16213e; padding: 15px; border-radius: 8px; width: 160px; }
+    .palette-title { font-size: 14px; font-weight: bold; color: #00fff5; text-align: center; margin-bottom: 5px; }
+    .shape-btn { display: flex; align-items: center; gap: 10px; padding: 8px; background: #0f3460; border: 1px solid #00fff5; border-radius: 6px; color: white; cursor: pointer; transition: 0.2s; }
+    .shape-btn:hover { background: #1a1a2e; }
+    .icon { width: 24px; height: 24px; display: inline-block; }
+    
+    #builder-canvas-container { position: relative; width: 500px; height: 450px; background-color: #1a1a2e; border: 2px dashed #00fff5; border-radius: 8px; overflow: hidden; }
+    .draggable-shape { position: absolute; cursor: move; user-select: none; display: flex; justify-content: center; align-items: center; }
+    .draggable-shape.selected { outline: 2px dashed #ff007f; }
+
+    .controls-panel { width: 100%; display: flex; gap: 10px; justify-content: center; margin-top: 15px; flex-wrap: wrap; }
+    .btn-secondary { background-color: #00b4d8; }
+    .btn-danger { background-color: #d62828; }
+  </style>
+</head>
+<body>
+
+  <h1>🤖 Robot Geometri</h1>
+
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('tebak')">Mode 1: Hitung Geometri</button>
+    <button class="tab-btn" onclick="switchTab('susun')">Mode 2: Susun Robot</button>
+  </div>
+
+  <div class="game-container">
+    
+    <!-- MODE 1: HITUNG GEOMETRI -->
+    <div id="tab-tebak" class="tab-content active">
+      <div class="tebak-layout">
+        <canvas id="robot-canvas" width="380" height="420"></canvas>
+        <div class="question-panel">
+          <h3>Berapa banyak bentuk berikut yang digunakan?</h3>
+          
+          <div class="shape-count-input">
+            <span>🟦 Persegi (Square):</span>
+            <input type="number" id="ans-square" min="0" value="0">
+          </div>
+          <div class="shape-count-input">
+            <span>🔴 Lingkaran (Circle):</span>
+            <input type="number" id="ans-circle" min="0" value="0">
+          </div>
+          <div class="shape-count-input">
+            <span>🔺 Segitiga (Triangle):</span>
+            <input type="number" id="ans-triangle" min="0" value="0">
+          </div>
+          <div class="shape-count-input">
+            <span>█ Persegi Panjang (Rect):</span>
+            <input type="number" id="ans-rect" min="0" value="0">
+          </div>
+
+          <button class="btn" onclick="checkAnswers()">Periksa Jawaban</button>
+          <button class="btn btn-secondary" onclick="generateNewRobot()" style="margin-top: 8px;">Robot Baru 🎲</button>
+          
+          <div id="feedback" class="feedback"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODE 2: SUSUN ROBOT -->
+    <div id="tab-susun" class="tab-content">
+      <div class="builder-layout">
+        <div class="palette">
+          <div class="palette-title">Pilih Bentuk</div>
+          <button class="shape-btn" onclick="addShape('rect', '#e94560')"><span class="icon" style="background:#e94560;"></span>Persegi Pj</button>
+          <button class="shape-btn" onclick="addShape('square', '#00fff5')"><span class="icon" style="background:#00fff5;"></span>Persegi</button>
+          <button class="shape-btn" onclick="addShape('circle', '#ffb703')"><span class="icon" style="background:#ffb703; border-radius:50%;"></span>Lingkaran</button>
+          <button class="shape-btn" onclick="addShape('triangle', '#06d6a0')"><span class="icon" style="width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:24px solid #06d6a0;background:none;"></span>Segitiga</button>
+        </div>
+
+        <div id="builder-canvas-container"></div>
+      </div>
+
+      <div class="controls-panel">
+        <button class="btn btn-secondary" style="width:auto" onclick="clearCanvas()">Hapus Semua 🗑️</button>
+        <button class="btn btn-danger" style="width:auto" onclick="deleteSelected()">Hapus Terpilih ❌</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // TAB SWITCHING
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+      
+      if(tabName === 'tebak') {
+        document.querySelectorAll('.tab-btn')[0].classList.add('active');
+        document.getElementById('tab-tebak').classList.add('active');
+      } else {
+        document.querySelectorAll('.tab-btn')[1].classList.add('active');
+        document.getElementById('tab-susun').classList.add('active');
+      }
+    }
+
+    /* ==========================================
+       MODE 1: TEBAK/HITUNG GEOMETRI
+       ========================================== */
+    const canvas = document.getElementById('robot-canvas');
+    const ctx = canvas.getContext('2d');
+    
+    let currentRobotCounts = { square: 0, circle: 0, triangle: 0, rect: 0 };
+
+    function drawTriangle(ctx, x, y, width, height, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x + width / 2, y);
+      ctx.lineTo(x, y + height);
+      ctx.lineTo(x + width, y + height);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    function drawRect(ctx, x, y, width, height, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, width, height);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, width, height);
+    }
+
+    function drawCircle(ctx, x, y, radius, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    function generateNewRobot() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      document.getElementById('feedback').textContent = '';
+      document.getElementById('ans-square').value = 0;
+      document.getElementById('ans-circle').value = 0;
+      document.getElementById('ans-triangle').value = 0;
+      document.getElementById('ans-rect').value = 0;
+
+      // Variasi acak sederhana
+      const hasHat = Math.random() > 0.5;
+      const legType = Math.random() > 0.5 ? 'rect' : 'square';
+      const extraButtons = Math.floor(Math.random() * 3) + 1; // 1 - 3 lingkaran di dada
+
+      currentRobotCounts = { square: 0, circle: 0, triangle: 0, rect: 0 };
+
+      // ANTENA (Segitiga / Lingkaran + Tangkai)
+      if (hasHat) {
+        drawTriangle(ctx, 165, 20, 50, 40, '#e94560');
+        currentRobotCounts.triangle++;
+      } else {
+        drawRect(ctx, 185, 30, 10, 30, '#aaa');
+        drawCircle(ctx, 190, 20, 12, '#ffb703');
+        currentRobotCounts.rect++;
+        currentRobotCounts.circle++;
+      }
+
+      // KEPALA (Persegi: 90 x 90)
+      drawRect(ctx, 145, 60, 90, 90, '#00fff5');
+      currentRobotCounts.square++;
+
+      // MATA (2 Lingkaran: Putih & Hitam Pupil)
+      drawCircle(ctx, 170, 90, 12, '#fff');
+      drawCircle(ctx, 210, 90, 12, '#fff');
+      drawCircle(ctx, 170, 90, 5, '#1a1a2e');
+      drawCircle(ctx, 210, 90, 5, '#1a1a2e');
+      currentRobotCounts.circle += 4;
+
+      // MULUT (Persegi Panjang: 40 x 10)
+      drawRect(ctx, 170, 120, 40, 10, '#e94560');
+      currentRobotCounts.rect++;
+
+      // LEHER (Persegi Panjang: 30 x 15)
+      drawRect(ctx, 175, 150, 30, 15, '#aaa');
+      currentRobotCounts.rect++;
+
+      // BADAN (Persegi Utama: 140 x 140)
+      drawRect(ctx, 120, 165, 140, 140, '#0f3460');
+      currentRobotCounts.square++;
+
+      // TOMBOL DADA (Lingkaran)
+      for(let i = 0; i < extraButtons; i++) {
+        drawCircle(ctx, 150 + (i * 40), 205, 12, '#ffb703');
+        currentRobotCounts.circle++;
+      }
+
+      // TANGAN (2 Persegi Panjang)
+      drawRect(ctx, 70, 180, 50, 18, '#00fff5'); // Tangan Kiri
+      drawRect(ctx, 260, 180, 50, 18, '#00fff5'); // Tangan Kanan
+      currentRobotCounts.rect += 2;
+
+      // KAKI
+      if (legType === 'rect') {
+        drawRect(ctx, 145, 305, 30, 70, '#aaa');
+        drawRect(ctx, 205, 305, 30, 70, '#aaa');
+        currentRobotCounts.rect += 2;
+      } else {
+        // Kaki bertumpuk (Square 30x30)
+        drawRect(ctx, 145, 305, 30, 30, '#aaa');
+        drawRect(ctx, 145, 340, 30, 30, '#aaa');
+        drawRect(ctx, 205, 305, 30, 30, '#aaa');
+        drawRect(ctx, 205, 340, 30, 30, '#aaa');
+        currentRobotCounts.square += 4;
+      }
+
+      // SEPATU (Segitiga)
+      drawTriangle(ctx, 137, 375, 46, 25, '#e94560');
+      drawTriangle(ctx, 197, 375, 46, 25, '#e94560');
+      currentRobotCounts.triangle += 2;
+    }
+
+    function checkAnswers() {
+      const uSquare = parseInt(document.getElementById('ans-square').value) || 0;
+      const uCircle = parseInt(document.getElementById('ans-circle').value) || 0;
+      const uTriangle = parseInt(document.getElementById('ans-triangle').value) || 0;
+      const uRect = parseInt(document.getElementById('ans-rect').value) || 0;
+
+      const feedback = document.getElementById('feedback');
+
+      if (
+        uSquare === currentRobotCounts.square &&
+        uCircle === currentRobotCounts.circle &&
+        uTriangle === currentRobotCounts.triangle &&
+        uRect === currentRobotCounts.rect
+      ) {
+        feedback.style.color = '#06d6a0';
+        feedback.textContent = '🎉 Luar Biasa! Jawaban Kamu Benar Semua!';
+      } else {
+        feedback.style.color = '#e94560';
+        feedback.textContent = '❌ Masih ada yang kurang tepat. Coba hitung lagi!';
+      }
+    }
+
+    /* ==========================================
+       MODE 2: BUILDER / SUSUN ROBOT
+       ========================================== */
+    const builderContainer = document.getElementById('builder-canvas-container');
+    let selectedElement = null;
+    let activeDrag = false;
+    let currentX, currentY, initialX, initialY;
+
+    function addShape(type, color) {
+      const elem = document.createElement('div');
+      elem.classList.add('draggable-shape');
+      
+      elem.style.left = '200px';
+      elem.style.top = '180px';
+
+      if (type === 'rect') {
+        elem.style.width = '80px';
+        elem.style.height = '40px';
+        elem.style.backgroundColor = color;
+        elem.style.border = '2px solid #fff';
+      } else if (type === 'square') {
+        elem.style.width = '50px';
+        elem.style.height = '50px';
+        elem.style.backgroundColor = color;
+        elem.style.border = '2px solid #fff';
+      } else if (type === 'circle') {
+        elem.style.width = '50px';
+        elem.style.height = '50px';
+        elem.style.backgroundColor = color;
+        elem.style.borderRadius = '50%';
+        elem.style.border = '2px solid #fff';
+      } else if (type === 'triangle') {
+        elem.style.width = '0';
+        elem.style.height = '0';
+        elem.style.borderLeft = '30px solid transparent';
+        elem.style.borderRight = '30px solid transparent';
+        elem.style.borderBottom = '60px solid ' + color;
+      }
+
+      builderContainer.appendChild(elem);
+      selectShape(elem);
+
+      elem.addEventListener('mousedown', dragStart);
+    }
+
+    function selectShape(elem) {
+      if (selectedElement) selectedElement.classList.remove('selected');
+      selectedElement = elem;
+      if (selectedElement) selectedElement.classList.add('selected');
+    }
+
+    builderContainer.addEventListener('click', (e) => {
+      if (e.target === builderContainer) {
+        selectShape(null);
+      }
+    });
+
+    function dragStart(e) {
+      selectShape(e.target);
+      initialX = e.clientX - selectedElement.offsetLeft;
+      initialY = e.clientY - selectedElement.offsetTop;
+      
+      document.addEventListener('mousemove', drag);
+      document.addEventListener('mouseup', dragEnd);
+    }
+
+    function drag(e) {
+      if (selectedElement) {
+        e.preventDefault();
+        currentX = e.clientX - initialX;
+        currentY = e.clientY - initialY;
+
+        selectedElement.style.left = currentX + 'px';
+        selectedElement.style.top = currentY + 'px';
+      }
+    }
+
+    function dragEnd() {
+      document.removeEventListener('mousemove', drag);
+      document.removeEventListener('mouseup', dragEnd);
+    }
+
+    function deleteSelected() {
+      if (selectedElement) {
+        selectedElement.remove();
+        selectedElement = null;
+      }
+    }
+
+    function clearCanvas() {
+      builderContainer.innerHTML = '';
+      selectedElement = null;
+    }
+
+    // Inisialisasi awal
+    generateNewRobot();
+  </script>
+</body>
+</html>
